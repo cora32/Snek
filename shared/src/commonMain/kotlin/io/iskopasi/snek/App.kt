@@ -12,7 +12,7 @@ import io.iskopasi.snek.viewmodel.SnekViewModel
 
 @Composable
 @Preview
-fun App(viewModel: SnekViewModel = viewModel { SnekViewModel(mapSize = 30) }) {
+fun App(viewModel: SnekViewModel = viewModel { SnekViewModel() }) {
     MaterialTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),

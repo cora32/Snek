@@ -1,5 +1,9 @@
 package io.iskopasi.snek.model
 
+import kotlin.math.abs
+
+const val disableTrees = false
+
 val charMap = mapOf(
     0 to "cirno_sprite",
     1 to "daiyousei",
@@ -223,7 +227,8 @@ class SnekData(val size: Int) {
 
 class GameObject(val size: Int) {
     val snekData: SnekData by lazy { getSnekData(size = size) }
-    val tileSettings = TileSettings(mapSize = size, snekData = snekData)
+    val tileSettings =
+        TileSettings(mapSize = size, snekData = snekData, disableTrees = disableTrees)
     var score: Int = 0
     var xOffset: Int = 0
     var yOffset: Int = 0
@@ -234,38 +239,28 @@ class GameObject(val size: Int) {
         return snekData
     }
 
-    private fun addXOffset() {
-        if (xOffset >= size)
-            xOffset = -size / 2
+    private fun modXOffset(value: Int) {
+        xOffset += value
+
+        xOffset = if (xOffset >= 0)
+            xOffset % size
         else
-            xOffset++
+            size - (abs(xOffset) % size)
     }
 
-    private fun subXOffset() {
-        if (xOffset < -size / 2)
-            xOffset = size
-        else
-            xOffset--
-    }
+    private fun modYOffset(value: Int) {
+        yOffset += value
 
-    private fun addYOffset() {
-        if (yOffset >= size)
-            yOffset = -size / 2
+        yOffset = if (yOffset >= 0)
+            yOffset % size
         else
-            yOffset++
-    }
-
-    private fun subYOffset() {
-        if (yOffset < -size / 2)
-            yOffset = size
-        else
-            yOffset--
+            size - (abs(yOffset) % size)
     }
 
     fun moveRight() {
         val isScore = snekData.moveRight(foodSet = tileSettings.apuPoints)
 
-        addXOffset()
+        modXOffset(1)
 
         if (isScore) {
             score++
@@ -275,7 +270,7 @@ class GameObject(val size: Int) {
     fun moveLeft() {
         val isScore = snekData.moveLeft(foodSet = tileSettings.apuPoints)
 
-        subXOffset()
+        modXOffset(-1)
 
         if (isScore) {
             score++
@@ -285,7 +280,7 @@ class GameObject(val size: Int) {
     fun moveUp() {
         val isScore = snekData.moveUp(foodSet = tileSettings.apuPoints)
 
-        subYOffset()
+        modYOffset(-1)
 
         if (isScore) {
             score++
@@ -295,7 +290,7 @@ class GameObject(val size: Int) {
     fun moveDown() {
         val isScore = snekData.moveDown(foodSet = tileSettings.apuPoints)
 
-        addYOffset()
+        modYOffset(1)
 
         if (isScore) {
             score++

@@ -14,8 +14,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
-const val initialMapSize = 30
+const val initialMapSize = 50
 
 data class UIState(
     val score: Int,
@@ -130,31 +131,39 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
     }
 
     fun getTileVector(
-        displayX: Int,
-        displayY: Int,
-        displayRows: Int,
-        displayColumns: Int,
+        currentColumn: Int,
+        currentRow: Int,
+        displayColumns: Int, displayRows: Int
     ): List<TileType> {
         val matrix = state.value.matrix
-        val xOffset = state.value.xOffset
-        val yOffset = state.value.yOffset
+        val (x, y) = getCoordinateFor(currentColumn, currentRow, displayColumns, displayRows)
 
-        val matrixCenter = matrix.size / 2
-        val x = matrixCenter - displayColumns / 2 + displayX + xOffset
-        val y = matrixCenter - displayRows / 2 + displayY + yOffset
+        return matrix[x][y]
+    }
 
-        val fixedX = when {
-            x >= matrix.size -> x - matrix.size
-            x < 0 -> matrix.size + x
-            else -> x
-        }
+    fun getCoordinateFor(
+        currentColumn: Int,
+        currentRow: Int,
+        displayColumns: Int,
+        displayRows: Int
+    ): Pair<Int, Int> {
+        val viewportXCenter = displayColumns / 2 - 2
+        val viewportYCenter = displayRows / 2 - 2
 
-        val fixedY = when {
-            y >= matrix.size -> y - matrix.size
-            y < 0 -> matrix.size + y
-            else -> y
-        }
+        val x = currentColumn + viewportXCenter + gameObject.xOffset
+        val y = currentRow + viewportYCenter + gameObject.yOffset
 
-        return matrix[fixedX][fixedY]
+        val max = mapSize
+        val fixedX = if (x >= 0)
+            x % max
+        else
+            max - (abs(x) % max)
+
+        val fixedY = if (x >= 0)
+            y % max
+        else
+            max - (abs(y) % max)
+
+        return fixedX to fixedY
     }
 }

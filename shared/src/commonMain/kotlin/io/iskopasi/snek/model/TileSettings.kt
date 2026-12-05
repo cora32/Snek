@@ -36,30 +36,49 @@ enum class TileType(val resName: String = "", val isCharacter: Boolean = false) 
 
 class TileSettings(
     val mapSize: Int,
-    val snekData: SnekData
+    val snekData: SnekData,
+    val disableTrees: Boolean
 ) {
     val yellowFlowerIndices: Set<Int> by lazy { getYellowFlowerNumbers() }
     val whiteFlowerIndices: Set<Int> by lazy { getWhiteFlowerNumbers() }
     val apuPoints: MutableSet<Point> by lazy { getApu() }
     val grassTile1Index: Int = (2..mapSize).moreRandom()
     val grassTile2Index: Int = (5..mapSize).moreRandom()
-    val treeMaze: Array<IntArray> by lazy { generateLabyrinth(mapSize) }
+    val treeMaze: Array<IntArray> by lazy {
+        if (disableTrees) Array(mapSize) {
+            IntArray(mapSize) {
+                1
+            }
+        } else
+            generateLabyrinth(mapSize)
+    }
     val treeType: TreeType = TreeType.entries.toTypedArray().random()
     val treeTypeNew: TileType = listOf(TileType.Tree1, TileType.Tree2, TileType.Tree3).random()
-    val grassMatrix: Array<Array<TileType>> = Array(mapSize) {
-        Array(mapSize) {
-            TileType.Grass1
-        }
-    }
-    val foodMatrix: Array<Array<TileType>> = Array(mapSize) {
-        Array(mapSize) {
-            TileType.Apu
-        }
-    }
+    val grassMatrix: Array<Array<TileType>> by lazy { generateGrassTiles() }
+    val foodMatrix: Array<Array<TileType>> by lazy { generateFood() }
 
-    init {
-        initGrassMatrix()
-        initFoodMatrix()
+    private fun generateGrassTiles(): Array<Array<TileType>> {
+        val result: Array<Array<TileType>> = Array(mapSize) {
+            Array(mapSize) { TileType.Grass1 }
+        }
+
+        val grassArray = listOf<TileType>(TileType.Grass1, TileType.Grass2, TileType.Grass3)
+
+        for (x in (0..<mapSize)) {
+            for (y in (0..<mapSize)) {
+                val rand = (0..100).moreRandom()
+
+                val item = when {
+                    rand > 90 -> TileType.GrassWhiteFlower
+                    rand > 80 -> TileType.GrassYellowFlower
+                    else -> grassArray.random()
+                }
+
+                result[x][y] = item
+            }
+        }
+
+        return result
     }
 
     private fun initGrassMatrix() {
@@ -80,7 +99,27 @@ class TileSettings(
         }
     }
 
-    private fun initFoodMatrix() {
+    //    private fun initFoodMatrix() {
+//        for (x in (0..<mapSize)) {
+//            for (y in (0..<mapSize)) {
+//                val rand = (0..100).moreRandom()
+//
+//                val item = when {
+//                    rand > 90 -> TileType.Apu
+//                    else -> TileType.None
+//                }
+//
+//                foodMatrix[x][y] = item
+//            }
+//        }
+//    }
+    private fun generateFood(): Array<Array<TileType>> {
+        val foodMatrix: Array<Array<TileType>> = Array(mapSize) {
+            Array(mapSize) {
+                TileType.Apu
+            }
+        }
+
         for (x in (0..<mapSize)) {
             for (y in (0..<mapSize)) {
                 val rand = (0..100).moreRandom()
@@ -93,6 +132,8 @@ class TileSettings(
                 foodMatrix[x][y] = item
             }
         }
+
+        return foodMatrix
     }
 
     fun getYellowFlowerNumbers(): Set<Int> {

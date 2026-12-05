@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ actual fun GameUI(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resMap = loadResMap()
     val characterResMap = loadDynamicRes(characterResNameMap = state.characterResNames)
+    val textMeasurer = rememberTextMeasurer()
 
     Box {
         Box(
@@ -66,13 +69,14 @@ actual fun GameUI(
 
                     onDrawWithContent {
                         drawTiles(
+                            tm = textMeasurer,
                             resMap = resMap,
                             characterResMap = characterResMap,
                             step = step,
                             displayRows = displayRows,
                             displayColumns = displayColumns,
                             screenCenter = screenCenter,
-                            getTileVector = viewModel::getTileVector
+                            getTileVector = viewModel::getTileVector,
                         )
                     }
                 },
@@ -218,31 +222,32 @@ fun ControlsUI(
 }
 
 private fun ContentDrawScope.drawTiles(
+    tm: TextMeasurer,
     resMap: Map<TileType, ImageBitmap>,
     characterResMap: Map<TileType, ImageBitmap>,
     step: Int,
     displayRows: Int,
     displayColumns: Int,
     screenCenter: Offset,
-    getTileVector: (Int, Int, Int, Int) -> List<TileType>
+    getTileVector: (Int, Int, Int, Int) -> List<TileType>,
 ) {
     val viewportOffsetX = (step * displayColumns) / 2
     val viewportOffsetY = (step * displayRows) / 2
 
-    for (displayX in 0..<displayColumns) {
-        val left = (step * displayX)
-        val right = (step * (displayX + 1))
+    for (column in 0..<displayColumns) {
+        val left = (step * column)
+        val right = (step * (column + 1))
         val tileWidth = right - left
 
-        for (displayY in 0..<displayRows) {
-            val top = (step * displayY)
-            val bottom = (step * (displayY + 1))
+        for (row in 0..<displayRows) {
+            val top = (step * row)
+            val bottom = (step * (row + 1))
             val tileHeight = bottom - top
 
             val tileVector =
                 getTileVector(
-                    displayX,
-                    displayY,
+                    column,
+                    row,
                     displayRows,
                     displayColumns,
                 )
