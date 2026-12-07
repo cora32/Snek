@@ -2,6 +2,7 @@ package io.iskopasi.snek.model
 
 import io.iskopasi.snek.utils.disableFood
 import io.iskopasi.snek.utils.disableTrees
+import io.iskopasi.snek.utils.noClip
 import kotlin.math.abs
 
 typealias GameMatrix = Array<Array<List<TileType>>>
@@ -228,13 +229,20 @@ class GameObject(val size: Int) {
     private fun canMove(direction: Direction): Boolean {
         val (nextX, nextY) = getNextCoord(direction)
 
-        return !tileSettings.isWallAt(nextX, nextY)
+        return noClip || !tileSettings.isWallAt(nextX, nextY)
     }
 
     private fun canEat(direction: Direction): Boolean {
         val (nextX, nextY) = getNextCoord(direction)
 
         return tileSettings.isConsumableAt(nextX, nextY)
+    }
+
+    private fun getSafeCoordinateValue(value: Int, max: Int): Int {
+        return if (value < 0)
+            max + value % max
+        else
+            value % max
     }
 
     private fun getNextCoord(direction: Direction): Pair<Int, Int> {
@@ -245,28 +253,28 @@ class GameObject(val size: Int) {
                 val nextX = coords.x
                 val nextY = coords.y + 1
 
-                nextX to nextY
+                getSafeCoordinateValue(nextX, size) to getSafeCoordinateValue(nextY, size)
             }
 
             Direction.Up -> {
                 val nextX = coords.x
                 val nextY = coords.y - 1
 
-                nextX to nextY
+                getSafeCoordinateValue(nextX, size) to getSafeCoordinateValue(nextY, size)
             }
 
             Direction.Left -> {
                 val nextX = coords.x - 1
                 val nextY = coords.y
 
-                nextX to nextY
+                getSafeCoordinateValue(nextX, size) to getSafeCoordinateValue(nextY, size)
             }
 
             Direction.Right -> {
                 val nextX = coords.x + 1
                 val nextY = coords.y
 
-                nextX to nextY
+                getSafeCoordinateValue(nextX, size) to getSafeCoordinateValue(nextY, size)
             }
         }
     }

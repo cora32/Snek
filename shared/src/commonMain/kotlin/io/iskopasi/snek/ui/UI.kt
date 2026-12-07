@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -15,18 +16,18 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,7 @@ fun Controls(
     onRestart: () -> Unit = {},
 ) {
     Row(
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
@@ -75,9 +77,9 @@ fun Controls(
         }
         Spacer(modifier = Modifier.size(16.dp))
         Box(
-            modifier = modifier then Modifier.size(150.dp)
+            modifier = Modifier.size(150.dp).padding(vertical = 16.dp)
                 .background(
-                    color = Color(0xff444444),
+                    color = Color(0x00444444),
                     CircleShape
                 )
         ) {
@@ -125,50 +127,34 @@ fun Controls(
     }
 }
 
-@Composable
-fun rememberCharacterImageBitmapMap(imageNameMap: Map<Int, String>): Map<Int, ImageBitmap> {
-    val bitmapMapState = produceState(
-        initialValue = emptyMap(),
-        keys = arrayOf(imageNameMap)
-    ) {
-        value = imageNameMap.mapNotNull { (key, name) ->
-            val bitmap = loadBitmapByName(name)
-            if (bitmap != null) key to bitmap else null
-        }.toMap()
+fun Modifier.gameUI(
+    step: Int,
+    mapSize: Int,
+    textMeasurer: TextMeasurer,
+    resMap: Map<TileType, ImageBitmap>,
+    characterResMap: Map<TileType, ImageBitmap>,
+    getTileVector: (Int, Int, Int, Int) -> List<TileType>,
+    getCoordinates: (Int, Int, Int, Int) -> Pair<Int, Int>,
+): Modifier {
+    return this.drawWithCache {
+        val displayRows = min((size.height / step + 1).toInt(), mapSize - 1)
+        val displayColumns = min((size.width / step + 1).toInt(), mapSize - 1)
+        val screenCenter = size.center
+
+        onDrawWithContent {
+            drawTiles(
+                tm = textMeasurer,
+                resMap = resMap,
+                characterResMap = characterResMap,
+                step = step,
+                displayRows = displayRows,
+                displayColumns = displayColumns,
+                screenCenter = screenCenter,
+                getTileVector = getTileVector,
+                getCoordinates = getCoordinates,
+            )
+        }
     }
-    return bitmapMapState.value
-}
-
-@Composable
-fun rememberGeneralBitmapMap(): Map<ResName, ImageBitmap> {
-    val g1 = imageResource(Res.drawable.grass_01)
-    val g2 = imageResource(Res.drawable.grass_02)
-    val g3 = imageResource(Res.drawable.grass_03)
-    val gwf = imageResource(Res.drawable.grass_white_flower)
-    val gyf = imageResource(Res.drawable.grass_yellow_flower)
-    val tree1 = imageResource(Res.drawable.tree_01_green)
-    val tree2 = imageResource(Res.drawable.tree_02_sakura)
-    val tree3 = imageResource(Res.drawable.tree_03_snow_pine)
-
-    val state = produceState(
-        initialValue = emptyMap(),
-        keys = arrayOf(Unit)
-    ) {
-        val map = mutableMapOf<ResName, ImageBitmap>()
-
-        map[ResName.Grass1] = g1
-        map[ResName.Grass2] = g2
-        map[ResName.Grass3] = g3
-        map[ResName.GrassWhiteFlower] = gwf
-        map[ResName.GrassYellowFlower] = gyf
-        map[ResName.Tree1] = tree1
-        map[ResName.Tree2] = tree2
-        map[ResName.Tree3] = tree3
-
-        value = map
-    }
-
-    return state.value
 }
 
 @Composable
@@ -217,57 +203,6 @@ fun loadResMap(): Map<TileType, ImageBitmap> {
     }
 
     return state.value
-}
-
-@Composable
-fun Modifier.drawUI(
-    snekBody: List<Segment>,
-    foodPoints: Set<Point>,
-    mapSize: Int,
-    generalBitmapMap: Map<ResName, ImageBitmap>,
-    apuImage: ImageBitmap,
-    imageBitmapMap: Map<Int, ImageBitmap>,
-    tileSettings: TileSettings
-): Modifier {
-    val currentSnekBody by rememberUpdatedState(snekBody)
-    val currentFoodPoints by rememberUpdatedState(foodPoints)
-    val currentMapSize by rememberUpdatedState(mapSize)
-
-    return this.drawWithCache {
-        val step = min(size.height, size.width) / currentMapSize
-        val netBrush = SolidColor(Color(0x22000000))
-        val snekBrush = SolidColor(Color(0xff33aa33))
-        val brushHead = SolidColor(Color(0xff22ff22))
-        val foodBrush = SolidColor(Color(0xffff2222))
-
-        onDrawWithContent {
-            drawRect(color = Color(0xFF121212))
-
-            drawNet(
-                brush = netBrush,
-                generalBitmapMap = generalBitmapMap,
-                mapSize = currentMapSize,
-                step = step,
-                tileSettings = tileSettings
-            )
-
-            drawFood(
-                brush = foodBrush,
-                foodPoints = currentFoodPoints,
-                step = step,
-                apuImage = apuImage
-            )
-
-            drawSnek(
-                brushBody = snekBrush,
-                brushHead = brushHead,
-                snekBody = currentSnekBody,
-                step = step,
-                imageBitmapMap = imageBitmapMap
-            )
-        }
-
-    }
 }
 
 fun ContentDrawScope.drawSnek(

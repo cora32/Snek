@@ -28,25 +28,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.iskopasi.snek.model.TileType
+import io.iskopasi.snek.ui.gameUI
 import io.iskopasi.snek.ui.loadDynamicRes
 import io.iskopasi.snek.ui.loadResMap
-import io.iskopasi.snek.utils.isDebug
 import io.iskopasi.snek.viewmodel.SnekViewModel
 import org.jetbrains.compose.resources.stringResource
 import snek.shared.generated.resources.Res
@@ -75,26 +64,15 @@ actual fun GameUI(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xff241401))
-                .drawWithCache {
-                    val step = 100
-                    val displayRows = (size.height / step + 1).toInt()
-                    val displayColumns = (size.width / step + 1).toInt()
-                    val screenCenter = size.center
-
-                    onDrawWithContent {
-                        drawTiles(
-                            tm = textMeasurer,
-                            resMap = resMap,
-                            characterResMap = characterResMap,
-                            step = step,
-                            displayRows = displayRows,
-                            displayColumns = displayColumns,
-                            screenCenter = screenCenter,
-                            getTileVector = viewModel::getTileVector,
-                            getCoordinates = viewModel::getCoordinateFor,
-                        )
-                    }
-                },
+                .gameUI(
+                    step = 100,
+                    mapSize = state.mapSize,
+                    textMeasurer = textMeasurer,
+                    resMap = resMap,
+                    characterResMap = characterResMap,
+                    getTileVector = viewModel::getTileVector,
+                    getCoordinates = viewModel::getCoordinateFor,
+                )
         )
 
         ControlsUI(
@@ -237,85 +215,6 @@ fun ControlsUI(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Down",
                     tint = Color.White
-                )
-            }
-        }
-    }
-}
-
-private fun ContentDrawScope.drawTiles(
-    tm: TextMeasurer,
-    resMap: Map<TileType, ImageBitmap>,
-    characterResMap: Map<TileType, ImageBitmap>,
-    step: Int,
-    displayRows: Int,
-    displayColumns: Int,
-    screenCenter: Offset,
-    getTileVector: (Int, Int, Int, Int) -> List<TileType>,
-    getCoordinates: (Int, Int, Int, Int) -> Pair<Int, Int>,
-) {
-    val viewportOffsetX = (step * displayColumns) / 2
-    val viewportOffsetY = (step * displayRows) / 2
-
-    for (column in 0..<displayColumns) {
-        val left = (step * column)
-        val right = (step * (column + 1))
-        val tileWidth = right - left
-
-        for (row in 0..<displayRows) {
-            val top = (step * row)
-            val bottom = (step * (row + 1))
-            val tileHeight = bottom - top
-
-            val tileVector =
-                getTileVector(
-                    column,
-                    row,
-                    displayColumns,
-                    displayRows
-                )
-
-            for (tileType in tileVector) {
-                val bitmap = if (tileType.isCharacter) {
-                    characterResMap[tileType]
-                } else
-                    resMap[tileType]
-
-                bitmap?.let {
-                    val fixedX = left + screenCenter.x.toInt() - viewportOffsetX
-                    val fixedY = top + screenCenter.y.toInt() - viewportOffsetY
-
-                    drawImage(
-                        image = bitmap,
-                        dstOffset = IntOffset(
-                            fixedX,
-                            fixedY,
-                        ),
-                        dstSize = IntSize(tileWidth, tileHeight)
-                    )
-                }
-            }
-
-            // ===========================
-            if (isDebug) {
-                val (x, y) = getCoordinates(
-                    column,
-                    row,
-                    displayColumns,
-                    displayRows
-                )
-
-                val textLayoutResult = tm.measure(
-                    text = "$x,$y",
-                    style = TextStyle(
-                        color = Color.White,
-                        fontSize = 8.sp
-                    )
-                )
-
-                drawText(
-                    textLayoutResult = textLayoutResult,
-                    topLeft = Offset(x = left.toFloat(), y = top.toFloat())
                 )
             }
         }

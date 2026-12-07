@@ -3,12 +3,9 @@ package io.iskopasi.snek.platform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,18 +21,17 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.iskopasi.snek.ui.Controls
-import io.iskopasi.snek.ui.drawUI
-import io.iskopasi.snek.ui.rememberCharacterImageBitmapMap
-import io.iskopasi.snek.ui.rememberGeneralBitmapMap
+import io.iskopasi.snek.ui.gameUI
+import io.iskopasi.snek.ui.loadDynamicRes
+import io.iskopasi.snek.ui.loadResMap
 import io.iskopasi.snek.viewmodel.SnekViewModel
-import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
 import snek.shared.generated.resources.Res
-import snek.shared.generated.resources.apu
 import snek.shared.generated.resources.score
 
 
@@ -43,85 +39,77 @@ import snek.shared.generated.resources.score
 actual fun GameUI(modifier: Modifier, viewModel: SnekViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    val resMap = loadResMap()
+    val characterResMap = loadDynamicRes(characterResNameMap = state.characterResNames)
+    val textMeasurer = rememberTextMeasurer()
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { keyEvent ->
-                if (keyEvent.type == KeyEventType.KeyDown) {
-                    when (keyEvent.key) {
-                        Key.W, Key.DirectionUp -> {
-                            viewModel.moveUp()
-                            true
-                        }
-
-                        Key.S, Key.DirectionDown -> {
-                            viewModel.moveDown()
-                            true
-                        }
-
-                        Key.A, Key.DirectionLeft -> {
-                            viewModel.moveLeft()
-                            true
-                        }
-
-                        Key.D, Key.DirectionRight -> {
-                            viewModel.moveRight()
-                            true
-                        }
-
-                        else -> false
+                keyEvent.type == KeyEventType.KeyDown && when (keyEvent.key) {
+                    Key.W, Key.DirectionUp -> {
+                        viewModel.moveUp()
+                        true
                     }
-                } else {
-                    false
+
+                    Key.S, Key.DirectionDown -> {
+                        viewModel.moveDown()
+                        true
+                    }
+
+                    Key.A, Key.DirectionLeft -> {
+                        viewModel.moveLeft()
+                        true
+                    }
+
+                    Key.D, Key.DirectionRight -> {
+                        viewModel.moveRight()
+                        true
+                    }
+
+                    else -> false
                 }
             },
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xff241401))
+                .gameUI(
+                    step = 50,
+                    mapSize = state.mapSize,
+                    textMeasurer = textMeasurer,
+                    resMap = resMap,
+                    characterResMap = characterResMap,
+                    getTileVector = viewModel::getTileVector,
+                    getCoordinates = viewModel::getCoordinateFor,
+                ),
+        )
         Text(
             stringResource(Res.string.score, state.score),
             fontSize = 19.sp,
             color = Color.White,
             modifier = Modifier.padding(16.dp)
+                .background(Color(0xaa000000), shape = RoundedCornerShape(32.dp))
+                .align(Alignment.TopCenter)
+                .padding(16.dp)
         )
 
-        // Map container: Auto-scales to fit available space without overflowing
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            val mapBoxSize = if (maxWidth < maxHeight) maxWidth else maxHeight
-            // Res map
-            val imageBitmapMap = rememberCharacterImageBitmapMap(imageNameMap = state.imageNameMap)
-            val generalBitmapMap = rememberGeneralBitmapMap()
-
-            Box(
-                modifier = Modifier
-                    .size(mapBoxSize)
-                    .drawUI(
-                        snekBody = state.snekBody,
-                        foodPoints = state.foodPoints,
-                        mapSize = state.mapSize,
-                        generalBitmapMap = generalBitmapMap,
-                        apuImage = imageResource(Res.drawable.apu),
-                        imageBitmapMap = imageBitmapMap,
-                        tileSettings = state.tileSettings
-                    )
-            )
-        }
-
         Controls(
-            modifier = Modifier.padding(vertical = 16.dp),
+            modifier = Modifier.padding(bottom = 8.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Color(0xaa000000),
+                    shape = RoundedCornerShape(64.dp)
+                ),
             onUp = viewModel::moveUp,
             onDown = viewModel::moveDown,
             onLeft = viewModel::moveLeft,
