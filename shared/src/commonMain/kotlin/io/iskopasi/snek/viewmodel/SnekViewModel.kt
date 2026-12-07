@@ -2,6 +2,7 @@ package io.iskopasi.snek.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.iskopasi.snek.model.GameMatrix
 import io.iskopasi.snek.model.GameObject
 import io.iskopasi.snek.model.Point
 import io.iskopasi.snek.model.Segment
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-const val initialMapSize = 50
+const val initialMapSize = 30
 
 data class UIState(
     val score: Int,
@@ -26,7 +27,7 @@ data class UIState(
     val stepState: StepState,
     val imageNameMap: Map<Int, String>,
     val tileSettings: TileSettings,
-    val matrix: Array<Array<List<TileType>>>,
+    val matrix: GameMatrix,
     val characterResNames: Map<TileType, String>,
     val xOffset: Int,
     val yOffset: Int,
@@ -105,7 +106,7 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
         }
     }
 
-    private fun update() {
+    private suspend fun update() {
         val currentStepState = stepAnimator.stepState.value
         val imageNameMap = resourceLoader.calculateImageNameMap(
             gameObject.snekData.body.toList(),
@@ -128,12 +129,26 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
                 yOffset = gameObject.yOffset,
             )
         }
+
+//        for (x in matrix.indices) {
+//            for (y in matrix.indices) {
+//                val tile = matrix[x][y]
+//
+//                if (tile.last().isCharacter)
+//                    print("C".padEnd(8))
+//                else
+//                    print("($y,$x)".padEnd(8))
+//
+//            }
+//            println("")
+//        }
     }
 
     fun getTileVector(
         currentColumn: Int,
         currentRow: Int,
-        displayColumns: Int, displayRows: Int
+        displayColumns: Int,
+        displayRows: Int
     ): List<TileType> {
         val matrix = state.value.matrix
         val (x, y) = getCoordinateFor(currentColumn, currentRow, displayColumns, displayRows)
@@ -147,8 +162,8 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
         displayColumns: Int,
         displayRows: Int
     ): Pair<Int, Int> {
-        val viewportXCenter = displayColumns / 2 - 2
-        val viewportYCenter = displayRows / 2 - 2
+        val viewportXCenter = mapSize / 2 - displayColumns / 2
+        val viewportYCenter = mapSize / 2 - displayRows / 2
 
         val x = currentColumn + viewportXCenter + gameObject.xOffset
         val y = currentRow + viewportYCenter + gameObject.yOffset

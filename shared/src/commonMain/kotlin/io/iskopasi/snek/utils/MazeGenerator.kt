@@ -8,7 +8,11 @@ const val PATH = 1
  * Generates a perfect labyrinth on a grid map.
  * To house both paths and walls dynamically, the array scale maps to (2*size + 1).
  */
-fun generateLabyrinth(size: Int): Array<IntArray> {
+fun generateLabyrinth(
+    size: Int,
+    ignoreCenter: Pair<Int, Int>,
+    ignoreRadius: Int
+): Array<IntArray> {
     val gridSize = 2 * size + 1
     // Initialize the entire map as solid walls (0)
     val labyrinthMap = Array(gridSize) { IntArray(gridSize) { WALL } }
@@ -67,6 +71,13 @@ fun generateLabyrinth(size: Int): Array<IntArray> {
 
         if (!carved) {
             stack.removeLast() // Backtrack if trapped at a dead end
+        }
+    }
+
+    // Setting initially free starting zone
+    for (x in (ignoreCenter.first - ignoreRadius..ignoreCenter.first + ignoreRadius)) {
+        for (y in (ignoreCenter.second - ignoreRadius..ignoreCenter.second + ignoreRadius)) {
+            labyrinthMap[x][y] = PATH
         }
     }
 

@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -40,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.iskopasi.snek.model.TileType
 import io.iskopasi.snek.ui.loadDynamicRes
 import io.iskopasi.snek.ui.loadResMap
+import io.iskopasi.snek.utils.isDebug
 import io.iskopasi.snek.viewmodel.SnekViewModel
 import org.jetbrains.compose.resources.stringResource
 import snek.shared.generated.resources.Res
@@ -62,7 +65,6 @@ actual fun GameUI(
                 .background(Color(0xff241401))
                 .drawWithCache {
                     val step = 100
-//                val step = min(size.width, size.height) / max(displayRows, displayColumns)
                     val displayRows = (size.height / step + 1).toInt()
                     val displayColumns = (size.width / step + 1).toInt()
                     val screenCenter = size.center
@@ -77,6 +79,7 @@ actual fun GameUI(
                             displayColumns = displayColumns,
                             screenCenter = screenCenter,
                             getTileVector = viewModel::getTileVector,
+                            getCoordinates = viewModel::getCoordinateFor,
                         )
                     }
                 },
@@ -111,35 +114,38 @@ fun ControlsUI(
         // Left
         Column(
             modifier = Modifier.fillMaxHeight().background(Color.Black.copy(alpha = 0.3f))
-                .padding(32.dp).padding(start = 24.dp),
+                .padding(start = 54.dp),
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             IconButton(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.size(72.dp),
                 onClick = onUp,
 
                 ) {
                 Icon(
+                    modifier = Modifier.padding(24.dp),
                     imageVector = Icons.Default.KeyboardArrowUp,
                     contentDescription = "Up",
                     tint = Color.White
                 )
             }
             IconButton(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.size(72.dp),
                 onClick = onLeft
             ) {
                 Icon(
+                    modifier = Modifier.padding(24.dp),
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = "Left",
                     tint = Color.White
                 )
             }
             IconButton(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.size(72.dp),
                 onClick = onDown
             ) {
                 Icon(
+                    modifier = Modifier.padding(24.dp),
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Down",
                     tint = Color.White
@@ -157,21 +163,21 @@ fun ControlsUI(
                 modifier = Modifier.background(
                     color = Color.Black.copy(alpha = 0.3f),
                     shape = RoundedCornerShape(32.dp)
-                ),
+                ).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
 
             ) {
                 IconButton(
-                    modifier = Modifier.padding(16.dp),
                     onClick = onRestart
                 ) {
                     Icon(
+                        modifier = Modifier.padding(8.dp),
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Restart",
                         tint = Color.White
                     )
                 }
-                Spacer(modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.size(8.dp))
                 Text(
                     stringResource(Res.string.score, score),
                     fontSize = 19.sp,
@@ -183,35 +189,39 @@ fun ControlsUI(
 
         // Right
         Column(
-            modifier = Modifier.fillMaxHeight().background(Color.Black.copy(alpha = 0.3f))
-                .padding(32.dp).padding(end = 24.dp),
+            modifier = Modifier.fillMaxHeight()
+                .background(Color.Black.copy(alpha = 0.3f))
+                .padding(end = 54.dp),
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             IconButton(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.size(72.dp),
                 onClick = onUp
             ) {
                 Icon(
+                    modifier = Modifier.padding(24.dp),
                     imageVector = Icons.Default.KeyboardArrowUp,
                     contentDescription = "Up",
                     tint = Color.White
                 )
             }
             IconButton(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.size(72.dp),
                 onClick = onRight
             ) {
                 Icon(
+                    modifier = Modifier.padding(24.dp),
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "Right",
                     tint = Color.White
                 )
             }
             IconButton(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.size(72.dp),
                 onClick = onDown
             ) {
                 Icon(
+                    modifier = Modifier.padding(24.dp),
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Down",
                     tint = Color.White
@@ -230,6 +240,7 @@ private fun ContentDrawScope.drawTiles(
     displayColumns: Int,
     screenCenter: Offset,
     getTileVector: (Int, Int, Int, Int) -> List<TileType>,
+    getCoordinates: (Int, Int, Int, Int) -> Pair<Int, Int>,
 ) {
     val viewportOffsetX = (step * displayColumns) / 2
     val viewportOffsetY = (step * displayRows) / 2
@@ -248,8 +259,8 @@ private fun ContentDrawScope.drawTiles(
                 getTileVector(
                     column,
                     row,
-                    displayRows,
                     displayColumns,
+                    displayRows
                 )
 
             for (tileType in tileVector) {
@@ -271,6 +282,29 @@ private fun ContentDrawScope.drawTiles(
                         dstSize = IntSize(tileWidth, tileHeight)
                     )
                 }
+            }
+
+            // ===========================
+            if (isDebug) {
+                val (x, y) = getCoordinates(
+                    column,
+                    row,
+                    displayColumns,
+                    displayRows
+                )
+
+                val textLayoutResult = tm.measure(
+                    text = "$x,$y",
+                    style = TextStyle(
+                        color = Color.White,
+                        fontSize = 8.sp
+                    )
+                )
+
+                drawText(
+                    textLayoutResult = textLayoutResult,
+                    topLeft = Offset(x = left.toFloat(), y = top.toFloat())
+                )
             }
         }
     }

@@ -1,51 +1,11 @@
 package io.iskopasi.snek.model
 
+import io.iskopasi.snek.utils.disableFood
+import io.iskopasi.snek.utils.disableTrees
 import kotlin.math.abs
 
-const val disableTrees = false
+typealias GameMatrix = Array<Array<List<TileType>>>
 
-val charMap = mapOf(
-    0 to "cirno_sprite",
-    1 to "daiyousei",
-    2 to "cirno_sprite",
-)
-
-val charTypeMap = mapOf(
-    0 to TileType.Cirno,
-    1 to TileType.Daiyousei,
-    2 to TileType.Cirno,
-)
-
-val charIndexMap = mapOf(
-    TileType.Cirno to 0,
-    TileType.Daiyousei to 1,
-    TileType.Cirno to 2,
-)
-
-
-enum class Direction {
-    Up,
-    Down,
-    Left,
-    Right
-}
-
-enum class StepState {
-    Left,
-    Right,
-    Idle
-}
-
-enum class ResName {
-    Grass1,
-    Grass2,
-    Grass3,
-    GrassWhiteFlower,
-    GrassYellowFlower,
-    Tree1,
-    Tree2,
-    Tree3,
-}
 
 data class Point(val x: Int, val y: Int)
 
@@ -93,6 +53,21 @@ class SnekData(val size: Int) {
             point = Point(center - 1, center),
             prevPoint = null
         )
+
+//        val segment1 = Segment(
+//            point = Point(15, 15),
+//            prevPoint = null
+//        )
+//        val segment2 = Segment(
+//            point = Point(16, 15),
+//            prevPoint = null
+//        )
+//        val segment3 = Segment(
+//            point = Point(17, 15),
+//            prevPoint = null
+//        )
+
+        println("Char at: center: ${center}")
 
         body.add(segment1)
         body.add(segment2)
@@ -228,7 +203,12 @@ class SnekData(val size: Int) {
 class GameObject(val size: Int) {
     val snekData: SnekData by lazy { getSnekData(size = size) }
     val tileSettings =
-        TileSettings(mapSize = size, snekData = snekData, disableTrees = disableTrees)
+        TileSettings(
+            mapSize = size,
+            snekData = snekData,
+            disableTrees = disableTrees,
+            disableFood = disableFood
+        )
     var score: Int = 0
     var xOffset: Int = 0
     var yOffset: Int = 0
@@ -297,7 +277,7 @@ class GameObject(val size: Int) {
         }
     }
 
-    fun toMatrix(): Array<Array<List<TileType>>> {
+    fun toMatrix(): GameMatrix {
         val matrix = Array(size) {
             Array(size) {
                 emptyList<TileType>()
