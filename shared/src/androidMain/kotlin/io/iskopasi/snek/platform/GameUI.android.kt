@@ -1,5 +1,8 @@
 package io.iskopasi.snek.platform
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +57,14 @@ actual fun GameUI(
     modifier: Modifier,
     viewModel: SnekViewModel,
 ) {
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    LaunchedEffect(Unit) {
+        permissionLauncher.launch(Manifest.permission.VIBRATE)
+    }
+
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resMap = loadResMap()
     val characterResMap = loadDynamicRes(characterResNameMap = state.characterResNames)

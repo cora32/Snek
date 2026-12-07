@@ -18,7 +18,8 @@ class TileSettings(
 ) {
     val yellowFlowerIndices: Set<Int> by lazy { getYellowFlowerNumbers() }
     val whiteFlowerIndices: Set<Int> by lazy { getWhiteFlowerNumbers() }
-    val apuPoints: MutableSet<Point> by lazy { getApu() }
+
+    //    val apuPoints: MutableSet<Point> by lazy { getApu() }
     val grassTile1Index: Int = (2..mapSize).moreRandom()
     val grassTile2Index: Int = (5..mapSize).moreRandom()
     val treeMaze: Array<IntArray> by lazy {
@@ -145,5 +146,17 @@ class TileSettings(
             isCharacter -> character
             else -> TileType.None
         }
+    }
+
+    fun isWallAt(x: Int, y: Int): Boolean {
+        return treeMaze[x][y] == WALL
+    }
+
+    fun isConsumableAt(x: Int, y: Int): Boolean {
+        return foodMatrix[x][y] != TileType.None
+    }
+
+    fun eat(x: Int, y: Int) {
+        foodMatrix[x][y] = TileType.None
     }
 }

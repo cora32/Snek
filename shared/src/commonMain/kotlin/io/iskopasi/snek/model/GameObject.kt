@@ -74,17 +74,12 @@ class SnekData(val size: Int) {
         body.add(segment3)
     }
 
-    private fun moveOrGrow(newX: Int, newY: Int, foodSet: MutableSet<Point>): Boolean {
-        val isFood = isFood(newX, newY, foodSet)
-
-        if (isFood) {
+    private fun moveOrGrow(newX: Int, newY: Int, addNewSegment: Boolean) {
+        if (addNewSegment) {
             addSegment(newX, newY)
-            eatFood(newX, newY, foodSet)
         } else {
             move(newX, newY)
         }
-
-        return isFood
     }
 
     fun move(x: Int, y: Int) {
@@ -107,48 +102,40 @@ class SnekData(val size: Int) {
         }
     }
 
-    fun moveRight(foodSet: MutableSet<Point>): Boolean {
+    fun moveRight(addNewSegment: Boolean) {
         val head = body.first().point
 
         val newX = head.x + 1
         val newY = head.y
 
-        val isFood = moveOrGrow(newX, newY, foodSet)
-
-        return isFood
+        moveOrGrow(newX, newY, addNewSegment)
     }
 
-    private fun eatFood(x: Int, y: Int, foodSet: MutableSet<Point>) {
-        println("foodSet1: ${foodSet.size}")
-        foodSet.remove(Point(x, y))
-        println("foodSet2: ${foodSet.size}")
-    }
-
-    fun moveLeft(foodSet: MutableSet<Point>): Boolean {
+    fun moveLeft(addNewSegment: Boolean) {
         val head = body.first().point
 
         val newX = head.x - 1
         val newY = head.y
 
-        return moveOrGrow(newX, newY, foodSet)
+        moveOrGrow(newX, newY, addNewSegment)
     }
 
-    fun moveUp(foodSet: MutableSet<Point>): Boolean {
+    fun moveUp(addNewSegment: Boolean) {
         val head = body.first().point
 
         val newX = head.x
         val newY = head.y - 1
 
-        return moveOrGrow(newX, newY, foodSet)
+        moveOrGrow(newX, newY, addNewSegment)
     }
 
-    fun moveDown(foodSet: MutableSet<Point>): Boolean {
+    fun moveDown(addNewSegment: Boolean) {
         val head = body.first().point
 
         val newX = head.x
         val newY = head.y + 1
 
-        return moveOrGrow(newX, newY, foodSet)
+        moveOrGrow(newX, newY, addNewSegment)
     }
 
     private fun isFood(newX: Int, newY: Int, foodSet: MutableSet<Point>): Boolean {
@@ -237,44 +224,142 @@ class GameObject(val size: Int) {
             size - (abs(yOffset) % size)
     }
 
-    fun moveRight() {
-        val isScore = snekData.moveRight(foodSet = tileSettings.apuPoints)
 
-        modXOffset(1)
+    private fun canMove(direction: Direction): Boolean {
+        val (nextX, nextY) = getNextCoord(direction)
 
-        if (isScore) {
-            score++
+        return !tileSettings.isWallAt(nextX, nextY)
+    }
+
+    private fun canEat(direction: Direction): Boolean {
+        val (nextX, nextY) = getNextCoord(direction)
+
+        return tileSettings.isConsumableAt(nextX, nextY)
+    }
+
+    private fun getNextCoord(direction: Direction): Pair<Int, Int> {
+        val coords = snekData.body.first().point
+
+        return when (direction) {
+            Direction.Down -> {
+                val nextX = coords.x
+                val nextY = coords.y + 1
+
+                nextX to nextY
+            }
+
+            Direction.Up -> {
+                val nextX = coords.x
+                val nextY = coords.y - 1
+
+                nextX to nextY
+            }
+
+            Direction.Left -> {
+                val nextX = coords.x - 1
+                val nextY = coords.y
+
+                nextX to nextY
+            }
+
+            Direction.Right -> {
+                val nextX = coords.x + 1
+                val nextY = coords.y
+
+                nextX to nextY
+            }
         }
     }
 
-    fun moveLeft() {
-        val isScore = snekData.moveLeft(foodSet = tileSettings.apuPoints)
+    private fun eat(direction: Direction) {
+        val (x, y) = getNextCoord(direction)
 
-        modXOffset(-1)
-
-        if (isScore) {
-            score++
-        }
+        tileSettings.eat(x, y)
     }
 
-    fun moveUp() {
-        val isScore = snekData.moveUp(foodSet = tileSettings.apuPoints)
+    fun moveRight(): Pair<Boolean, Boolean> {
+        val canMove = canMove(Direction.Right)
+        val canEat = canEat(Direction.Right)
 
-        modYOffset(-1)
+        if (canMove) {
+            if (canEat) {
+                eat(Direction.Right)
+            }
 
-        if (isScore) {
-            score++
+            snekData.moveRight(addNewSegment = canEat)
+
+
+            modXOffset(1)
+
+            if (canEat) {
+                score++
+            }
         }
+
+        return canMove to canEat
     }
 
-    fun moveDown() {
-        val isScore = snekData.moveDown(foodSet = tileSettings.apuPoints)
+    fun moveLeft(): Pair<Boolean, Boolean> {
+        val canMove = canMove(Direction.Left)
+        val canEat = canEat(Direction.Left)
 
-        modYOffset(1)
+        if (canMove) {
+            if (canEat) {
+                eat(Direction.Left)
+            }
 
-        if (isScore) {
-            score++
+            snekData.moveLeft(addNewSegment = canEat)
+
+            modXOffset(-1)
+
+            if (canEat) {
+                score++
+            }
         }
+
+        return canMove to canEat
+    }
+
+    fun moveUp(): Pair<Boolean, Boolean> {
+        val canMove = canMove(Direction.Up)
+        val canEat = canEat(Direction.Up)
+
+        if (canMove) {
+            if (canEat) {
+                eat(Direction.Up)
+            }
+
+            snekData.moveUp(addNewSegment = canEat)
+
+            modYOffset(-1)
+
+            if (canEat) {
+                score++
+            }
+        }
+
+        return canMove to canEat
+    }
+
+    fun moveDown(): Pair<Boolean, Boolean> {
+        val canMove = canMove(Direction.Down)
+        val canEat = canEat(Direction.Down)
+
+        if (canMove) {
+            if (canEat) {
+                eat(Direction.Down)
+            }
+
+            snekData.moveDown(addNewSegment = canEat)
+
+            modYOffset(1)
+
+            if (canEat) {
+                score++
+            }
+        }
+
+        return canMove to canEat
     }
 
     fun toMatrix(): GameMatrix {
@@ -304,4 +389,5 @@ class GameObject(val size: Int) {
 
     fun getCharacterResNames(stepState: StepState): Map<TileType, String> =
         snekData.getCharacterResNames(stepState = stepState)
+
 }

@@ -63,10 +63,10 @@ class SnekResourceLoader {
         for (i in segments.indices) {
             val segment = segments[i]
 
-            if (charTypeMap[i] == null)
-                error("Missing enum for $i-th segment!")
+//            if (charTypeMap[i] == null)
+//                error("Missing enum for $i-th segment!")
 
-            val characterName = charTypeMap[i]!!.resName
+            val characterName = charTypeMap[i]?.resName
             val direction = segment.getDirection()
 
             result[i] =

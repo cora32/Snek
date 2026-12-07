@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.iskopasi.snek.model.GameMatrix
 import io.iskopasi.snek.model.GameObject
-import io.iskopasi.snek.model.Point
 import io.iskopasi.snek.model.Segment
 import io.iskopasi.snek.model.SnekResourceLoader
 import io.iskopasi.snek.model.StepAnimator
@@ -22,7 +21,6 @@ const val initialMapSize = 30
 data class UIState(
     val score: Int,
     val snekBody: List<Segment>,
-    val foodPoints: Set<Point>,
     val mapSize: Int = initialMapSize,
     val stepState: StepState,
     val imageNameMap: Map<Int, String>,
@@ -42,7 +40,6 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
         UIState(
             score = 0,
             snekBody = gameObject.snekData.body.toList(),
-            foodPoints = gameObject.tileSettings.apuPoints.toSet(),
             mapSize = mapSize,
             stepState = StepState.Idle,
             imageNameMap = resourceLoader.calculateImageNameMap(
@@ -69,34 +66,54 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
 
     fun moveUp() {
         viewModelScope.launch {
-            gameObject.moveUp()
+            val (canMove, canEat) = gameObject.moveUp()
             stepAnimator.updateStepState()
             update()
+
+            if (!canMove) {
+                vibrate()
+            }
         }
     }
 
     fun moveDown() {
         viewModelScope.launch {
-            gameObject.moveDown()
+            val (canMove, canEat) = gameObject.moveDown()
             stepAnimator.updateStepState()
             update()
+
+            if (!canMove) {
+                vibrate()
+            }
         }
     }
 
     fun moveLeft() {
         viewModelScope.launch {
-            gameObject.moveLeft()
+            val (canMove, canEat) = gameObject.moveLeft()
             stepAnimator.updateStepState()
             update()
+
+            if (!canMove) {
+                vibrate()
+            }
         }
     }
 
     fun moveRight() {
         viewModelScope.launch {
-            gameObject.moveRight()
+            val (canMove, canEat) = gameObject.moveRight()
             stepAnimator.updateStepState()
             update()
+
+            if (!canMove) {
+                vibrate()
+            }
         }
+    }
+
+    fun vibrate(durationMs: Long = 50L) {
+        io.iskopasi.snek.platform.vibrate(durationMs)
     }
 
     fun onRestart() {
@@ -119,7 +136,6 @@ class SnekViewModel(val mapSize: Int = initialMapSize) : ViewModel() {
             it.copy(
                 score = gameObject.score,
                 snekBody = gameObject.snekData.body.toList(),
-                foodPoints = gameObject.tileSettings.apuPoints.toSet(),
                 stepState = currentStepState,
                 imageNameMap = imageNameMap,
                 tileSettings = gameObject.tileSettings,
